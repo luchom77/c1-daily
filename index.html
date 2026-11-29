@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C1 Daily</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d2bd8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="C1 Daily">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: calm, focused, a little encouraging; five minutes, no clutter
+   IDEA: a printed exam answer sheet, with lozenges you fill in
+   PICTURE: the question card itself, with option lozenges and a week strip of filled bubbles
+   COLOUR and TYPE: white paper, ink, ultramarine accent; Spectral for questions, Inter for UI
+   LAYOUT: one column, max 640px, title, week strip, card, actions */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mute:light-dark(#5f6470,#9aa0b3);
+--line:light-dark(#dfe2ea,#262a3d);--soft:light-dark(#f3f4f8,#161827);--acc:light-dark(#1d2bd8,#8d97ff);
+--accInk:light-dark(#fff,#0d0e18);--ok:light-dark(#127a46,#4fd18b);--okBg:light-dark(#e6f5ec,#123222);
+--bad:light-dark(#b3261e,#ff8a80);--badBg:light-dark(#fbe9e7,#3a1715)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:640px;margin:0 auto;padding:clamp(20px,4vw,44px) max(4vw,16px) 64px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+h1{font:600 clamp(32px,7vw,44px)/1.05 Spectral,Georgia,serif;margin:0;text-wrap:balance}
+.sub{color:var(--mute);font-size:15px;margin:6px 0 0}
+.streak{text-align:right}.streak b{font:600 32px/1 Spectral,serif;color:var(--acc)}.streak span{display:block;font-size:13px;color:var(--mute)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:22px 0 18px}
+.day{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.loz{width:100%;max-width:58px;height:26px;border:1.5px solid var(--line);border-radius:13px;display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--mute)}
+.day.today{color:var(--ink);font-weight:600}.day.today .loz{border-color:var(--acc);color:var(--acc)}
+.day.done .loz{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.card{border:1.5px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,28px);background:var(--bg)}
+.tag{font-size:13px;color:var(--acc);font-weight:600;margin:0 0 4px}
+.prog{display:flex;gap:5px;margin:0 0 16px}.prog i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.prog i.ok{background:var(--ok)}.prog i.bad{background:var(--bad)}.prog i.now{background:var(--acc)}
+.q{font:500 clamp(19px,4.6vw,22px)/1.4 Spectral,Georgia,serif;white-space:pre-line;margin:0 0 18px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:16px/1.35 Inter,sans-serif;text-align:left;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--acc)}
+.opt .l{flex:none;width:34px;height:22px;border:1.5px solid currentColor;border-radius:11px;display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--mute)}
+.opt.ok{border-color:var(--ok);background:var(--okBg)}.opt.ok .l{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.opt.bad{border-color:var(--bad);background:var(--badBg)}.opt.bad .l{background:var(--bad);border-color:var(--bad);color:var(--bg)}
+.opt:disabled{cursor:default}
+.exp{margin:16px 0 0;padding:14px 16px;border-radius:14px;background:var(--soft);font-size:15px}
+.exp b{display:block;margin-bottom:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+button.btn{min-height:46px;padding:0 20px;border-radius:23px;border:1.5px solid var(--acc);background:var(--acc);color:var(--accInk);font:600 16px Inter,sans-serif;cursor:pointer}
+button.btn.ghost{background:transparent;color:var(--acc)}
+button.btn:disabled{opacity:.55;cursor:wait}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.big{font:600 clamp(44px,12vw,64px)/1 Spectral,serif;margin:4px 0 6px}
+.note{font-size:13px;color:var(--mute);margin:12px 0 0}
+.nav{display:flex;gap:6px;margin:18px 0 0;justify-content:center}
+.nav button{background:none;border:0;color:var(--mute);font:500 15px Inter,sans-serif;padding:10px 14px;border-radius:20px;cursor:pointer;min-height:44px}
+.nav button.on{color:var(--acc);background:var(--soft)}
+.mis{border-top:1px solid var(--line);padding:14px 0}.mis:first-child{border-top:0;padding-top:0}
+.mis p{margin:0 0 4px}.mis .a{color:var(--ok);font-weight:600}.mis small{color:var(--mute);font-size:14px;display:block}
+.plan{list-style:none;padding:0;margin:0}.plan li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.plan li:first-child{border-top:0}
+.plan b{flex:none;width:44px;color:var(--acc)}
+.dots{display:inline-block;animation:p 1.2s infinite}@keyframes p{50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){.dots{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>C1 Daily</h1><p class="sub" id="date"></p></div>
+    <div class="streak"><b id="streak">0</b><span>day streak</span></div>
+  </header>
+  <div class="week" id="week"></div>
+  <main id="view"></main>
+  <nav class="nav" id="nav">
+    <button data-v="today" class="on">Today</button>
+    <button data-v="mistakes">Mistakes</button>
+    <button data-v="plan">Plan</button>
+  </nav>
+</div>
+<script>
+{
+const CATS={
+ phrasal:{name:"Phrasal verbs",short:"PV"},
+ colloc:{name:"Collocations",short:"CO"},
+ wordform:{name:"Word formation",short:"WF"},
+ kwt:{name:"Key word transformations",short:"KW"},
+ grammar:{name:"Advanced grammar",short:"GR"},
+ idioms:{name:"Idioms & fixed expressions",short:"ID"},
+ review:{name:"Review of your mistakes",short:"RV"}
+};
+const BY_DAY=["review","phrasal","colloc","wordform","kwt","grammar","idioms"];
+const DAY_NAMES=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const B=(cat,id,prompt,options,explain)=>({id:cat+id,cat,prompt,options,answer:0,explain});
+const BANK=[
+B("phrasal",1,"The deal ______ at the last minute because the investors withdrew.",["fell through","fell behind","fell for","fell in"],"'Fall through' means a plan or arrangement fails to happen."),
+B("phrasal",2,"It took her months to ______ the shock of losing her job.",["get over","get by","get across","get away"],"'Get over' means to recover from something unpleasant."),
+B("phrasal",3,"The meeting has been ______ until next Monday.",["put off","put out","put up","put down"],"'Put off' means to postpone."),
+B("phrasal",4,"I can't ______ how this mechanism works.",["figure out","give off","hand over","set off"],"'Figure out' means to understand something after thinking about it."),
+B("phrasal",5,"The new manager has ______ a lot of changes in the department.",["brought about","brought up","brought round","brought off"],"'Bring about' means to cause something to happen. 'Bring up' means to raise a topic or a child."),
+B("phrasal",6,"We've ______ milk. Can you buy some on the way home?",["run out of","run into","run over","run through"],"'Run out of' means to have none left."),
+B("phrasal",7,"He tried to ______ his lack of experience with enthusiasm.",["make up for","come up with","put up with","get on with"],"'Make up for' means to compensate for something."),
+B("colloc",1,"The new policy has had a ______ impact on sales.",["profound","tall","wide","thick"],"'Profound impact' is a strong, natural collocation. Also: significant, major, lasting impact."),
+B("colloc",2,"She ______ a real effort to arrive on time.",["made","did","took","gave"],"We 'make an effort', not 'do' or 'take' one."),
+B("colloc",3,"There's only a ______ chance of rain this afternoon.",["slim","thin","narrow","light"],"A 'slim chance' is a small one. Also: a remote chance. 'Narrow' goes with escape, victory or margin."),
+B("colloc",4,"The company ______ a profit for the first time this year.",["turned","did","got","took"],"'Turn a profit' (or 'make a profit') means to earn more than you spend."),
+B("colloc",5,"He was ______ asleep when the phone rang.",["fast","deep","hard","heavy"],"'Fast asleep' means sleeping deeply. You can also say 'sound asleep' or 'deeply asleep'."),
+B("colloc",6,"We need to ______ the risk of delays before the launch.",["minimise","lower down","shorten","narrow"],"'Minimise' or 'reduce the risk' is the natural pairing."),
+B("colloc",7,"It's ______ knowledge that the factory is going to close.",["common","popular","usual","frequent"],"'Common knowledge' means something everyone knows."),
+B("wordform",1,"The plan was rejected as completely ______. (PRACTICE)",["impractical","inpractical","dispractical","mispractical"],"PRACTICE → practical → impractical. 'im-' comes before p, b and m: impossible, imbalance."),
+B("wordform",2,"There has been a ______ increase in prices. (SIGNIFY)",["significant","significative","signifying","signified"],"SIGNIFY → significant (adjective) → significance (noun)."),
+B("wordform",3,"The ______ of the new system took six months. (IMPLEMENT)",["implementation","implementment","implementance","implementure"],"IMPLEMENT → implementation. '-ation' is the most common noun suffix for these verbs."),
+B("wordform",4,"Her ______ to detail impressed all the clients. (ATTEND)",["attention","attendance","attendant","attendee"],"'Attention to detail' is fixed. 'Attendance' means being present at an event."),
+B("wordform",5,"The instructions were ______ complicated. (NEED)",["needlessly","unneeded","needfully","needingly"],"NEED → needless → needlessly (adverb modifying 'complicated')."),
+B("wordform",6,"He gave a ______ answer, so nobody knew what he really thought. (COMMIT)",["noncommittal","uncommitted","incommittal","discommitted"],"'Noncommittal' means not revealing your opinion. 'Uncommitted' means not dedicated to something."),
+B("wordform",7,"The ______ of the product depends on the materials used. (DURABLE)",["durability","durance","duration","endurement"],"DURABLE → durability. 'Duration' means how long something lasts in time."),
+B("kwt",1,"\"I regret not studying harder.\" (WISH)\nI ______ harder.",["wish I had studied","wish I studied","wish I would study","wish to have studied"],"For a past regret, use wish + past perfect."),
+B("kwt",2,"\"It wasn't necessary for you to bring food.\" (NEED)\nYou ______ food.",["needn't have brought","didn't need bring","mustn't have brought","needn't bring"],"'Needn't have + past participle' means you did it, but it wasn't necessary."),
+B("kwt",3,"\"People say he is the best designer in the city.\" (SAID)\nHe ______ the best designer in the city.",["is said to be","is said being","says to be","is saying to be"],"The impersonal passive: subject + is said/believed/thought + to-infinitive."),
+B("kwt",4,"\"I haven't seen her for ages.\" (SINCE)\nIt's ______ her.",["been ages since I saw","ages that I didn't see","been ages for I saw","since ages I saw"],"It's (been) + time + since + past simple."),
+B("kwt",5,"\"They will probably cancel the event.\" (LIKELY)\nThe event ______ cancelled.",["is likely to be","is likely being","likely will","is likely that it"],"'Be likely to' + infinitive, here passive: is likely to be cancelled."),
+B("kwt",6,"\"I didn't go to the party because I was ill.\" (IF)\nI would have gone to the party ______ ill.",["if I hadn't been","if I wasn't","if I wouldn't be","if I didn't be"],"Third conditional: if + past perfect, would have + past participle."),
+B("kwt",7,"\"She started working here three years ago.\" (BEEN)\nShe ______ three years.",["has been working here for","has been worked here for","is working here since","been working here since"],"Present perfect continuous + for + a period of time."),
+B("grammar",1,"______ had I arrived than the meeting started.",["No sooner","Hardly","Scarcely","Barely"],"'No sooner' goes with 'than'. 'Hardly', 'scarcely' and 'barely' go with 'when'."),
+B("grammar",2,"______ I known about the traffic, I would have left earlier.",["Had","If","Should","Were"],"Inverted third conditional: Had I known = If I had known."),
+B("grammar",3,"Not only ______ late, but he also forgot the documents.",["did he arrive","he arrived","he did arrive","arrived he"],"After 'Not only' at the start, use question-style inversion: did he arrive."),
+B("grammar",4,"It's high time we ______ a decision.",["made","make","will make","have made"],"'It's high time' + past simple, even though it refers to now."),
+B("grammar",5,"If I had taken that job, I ______ in London now.",["would be living","would have lived","will live","had lived"],"Mixed conditional: a past condition with a present result."),
+B("grammar",6,"The report ______ by the time the manager arrived.",["had been finished","has been finished","was finishing","had finished"],"Past perfect passive: the action was completed before another past event."),
+B("grammar",7,"I'd rather you ______ my phone without asking.",["didn't use","don't use","not use","won't use"],"'I'd rather' + another subject + past simple."),
+B("idioms",1,"Her argument doesn't ______ water.",["hold","carry","keep","take"],"'Doesn't hold water' means it isn't logical or convincing."),
+B("idioms",2,"Finishing the project by Friday will be a ______ order.",["tall","high","big","long"],"'A tall order' means a difficult request."),
+B("idioms",3,"I'm feeling a bit under the ______ today.",["weather","rain","cloud","sky"],"'Under the weather' means slightly ill."),
+B("idioms",4,"Let's ______ the ice with a quick introduction round.",["break","crack","melt","cut"],"'Break the ice' means to make people feel relaxed at the start."),
+B("idioms",5,"Don't worry yet. We'll ______ that bridge when we come to it.",["cross","build","reach","pass"],"'Cross that bridge when we come to it' means deal with a problem only when it happens."),
+B("idioms",6,"The trend was a ______ in the pan: popular for a week, then forgotten.",["flash","spark","flame","burst"],"'A flash in the pan' is a short-lived success."),
+B("idioms",7,"Getting the client to agree was like ______ teeth.",["pulling","pushing","drawing","brushing"],"'Like pulling teeth' means extremely difficult."),
+];
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const key=d=>{const x=d||new Date();return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+let S={days:{},mistakes:[],seen:[],recent:[],fresh:true,updated:0};
+let ref=null,sample=null,view="today",run=null,saving=false,pending=false;
+
+try{const l=JSON.parse(localStorage.getItem("c1daily")||"null");if(l&&l.days)S=Object.assign(S,l)}catch(e){}
+
+function save(){
+  S.updated=Date.now();
+  try{localStorage.setItem("c1daily",JSON.stringify(S))}catch(e){}
+  if(!ref)return;
+  if(saving){pending=true;return}
+  saving=true;
+  Promise.resolve(ref.set(JSON.parse(JSON.stringify(S)))).catch(()=>{}).finally(()=>{saving=false;if(pending){pending=false;save()}});
+}
+
+const todayCat=()=>BY_DAY[new Date().getDay()];
+
+function streak(){
+  let n=0;const d=new Date();
+  if(!S.days[key(d)])d.setDate(d.getDate()-1);
+  while(S.days[key(d)]){n++;d.setDate(d.getDate()-1)}
+  return n;
+}
+
+function header(){
+  const now=new Date();
+  $("#date").textContent=now.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})+" · "+CATS[todayCat()].name;
+  $("#streak").textContent=streak();
+  const mon=new Date(now);mon.setDate(now.getDate()-((now.getDay()+6)%7));
+  let h="";
+  for(let i=0;i<7;i++){
+    const d=new Date(mon);d.setDate(mon.getDate()+i);
+    const c=BY_DAY[d.getDay()],k=key(d);
+    h+=`<div class="day ${k===key()?"today":""} ${S.days[k]?"done":""}"><div class="loz">${CATS[c].short}</div>${DAY_NAMES[d.getDay()]}</div>`;
+  }
+  $("#week").innerHTML=h;
+}
+
+function prep(q){
+  const opts=shuffle(q.options.map((t,i)=>({t,ok:i===q.answer})));
+  return Object.assign({},q,{opts});
+}
+
+function bankSet(cat,n){
+  let pool=BANK.filter(q=>cat==="mix"||q.cat===cat);
+  let unseen=pool.filter(q=>!S.seen.includes(q.id));
+  if(unseen.length<n){S.seen=S.seen.filter(id=>!pool.some(q=>q.id===id));unseen=pool}
+  return shuffle(unseen).slice(0,n);
+}
+
+function valid(q){
+  return q&&typeof q.prompt==="string"&&Array.isArray(q.options)&&q.options.length===4&&q.options.every(o=>typeof o==="string")&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<4&&typeof q.explain==="string";
+}
+
+async function claudeSet(cat){
+  const c=CATS[cat];
+  const ex=BANK.filter(q=>q.cat===cat).slice(0,2).map(q=>({prompt:q.prompt,options:q.options,answer:0,explain:q.explain}));
+  const prompt=`You write practice questions for the Cambridge C1 Advanced exam (Reading and Use of English), British English.
+Topic: ${c.name}.
+Write 5 new multiple-choice questions at genuine C1 level. Each has exactly 4 options and ONLY ONE defensible correct answer. Make the distractors plausible, especially the mistakes Spanish speakers often make. Vary the contexts: work, design, travel, technology, everyday life.
+${cat==="kwt"?"Format each prompt like Part 4: the original sentence in quotes, the KEY WORD in capitals in brackets, then a new line with the gapped sentence using ______.":""}${cat==="wordform"?"Format each prompt like Part 3: a sentence with ______ and the base word in capitals in brackets at the end.":""}
+The 'explain' field has 1–2 short sentences saying why the answer is right and, when useful, why a tempting distractor is wrong.
+Do not repeat or closely copy any of these recent prompts: ${JSON.stringify(S.recent.slice(-25))}
+Example format: ${JSON.stringify(ex)}
+Reply with JSON only: {"questions":[{"prompt":"...","options":["...","...","...","..."],"answer":0,"explain":"..."}]} where answer is the 0-based index of the correct option.`;
+  const r=await sample.json(prompt,{modelTier:"default"});
+  const qs=(r&&r.questions||[]).filter(valid).slice(0,5);
+  if(qs.length<5)throw new Error("bad");
+  return qs.map((q,i)=>Object.assign({},q,{id:"ai-"+Date.now()+"-"+i,cat}));
+}
+
+async function start(extra,from){
+  const cat=todayCat();
+  let qs,src="Built-in questions";
+  if(from==="mistakes"||cat==="review"&&!extra){
+    const m=shuffle(S.mistakes).slice(0,5);
+    qs=m.concat(bankSet("mix",5-m.length));
+    src=m.length?"From your mistakes":"Mixed practice";
+  }else{
+    const c=extra&&cat==="review"?shuffle(BY_DAY.slice(1))[0]:cat;
+    if(sample&&S.fresh){
+      render(`<div class="card"><p class="tag">${esc(CATS[c].name)}</p><p class="q">Writing today's questions<span class="dots">…</span></p></div>`);
+      try{qs=await claudeSet(c);src="Fresh questions written by Claude"}
+      catch(e){qs=bankSet(c,5);src="Built-in questions (couldn't reach Claude)"}
+    }else qs=bankSet(c,5);
+  }
+  run={qs:qs.map(prep),i:0,res:[],src,extra:!!extra,from};
+  showQ();
+}
+
+function progBar(){
+  return `<div class="prog">${run.qs.map((q,i)=>`<i class="${i<run.res.length?(run.res[i]?"ok":"bad"):i===run.i?"now":""}"></i>`).join("")}</div>`;
+}
+
+function showQ(){
+  const q=run.qs[run.i];
+  render(`<div class="card">${progBar()}<p class="tag">${esc(CATS[q.cat]?CATS[q.cat].name:"Practice")} · ${run.i+1} of ${run.qs.length}</p>
+  <p class="q">${esc(q.prompt)}</p>
+  <div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}"><span class="l">${"ABCD"[i]}</span><span>${esc(o.t)}</span></button>`).join("")}</div>
+  <div id="after"></div></div><p class="note">${esc(run.src)}</p>`);
+  document.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>answer(+b.dataset.i)));
+}
+
+function answer(i){
+  const q=run.qs[run.i],ok=q.opts[i].ok;
+  document.querySelectorAll(".opt").forEach((b,j)=>{b.disabled=true;if(q.opts[j].ok)b.classList.add("ok");else if(j===i)b.classList.add("bad")});
+  run.res.push(ok);
+  const plain={id:q.id,cat:q.cat,prompt:q.prompt,options:q.options,answer:q.answer,explain:q.explain};
+  if(!ok&&!S.mistakes.some(m=>m.id===q.id))S.mistakes.push(plain);
+  if(ok)S.mistakes=S.mistakes.filter(m=>m.id!==q.id);
+  if(!q.id.startsWith("ai-")&&!S.seen.includes(q.id))S.seen.push(q.id);
+  S.recent.push(q.prompt.slice(0,90));S.recent=S.recent.slice(-40);
+  S.mistakes=S.mistakes.slice(-60);
+  const last=run.i===run.qs.length-1;
+  $("#after").innerHTML=`<div class="exp"><b>${ok?"Correct.":"Not quite. The answer is “"+esc(q.options[q.answer])+"”."}</b>${esc(q.explain)}</div>
+  <div class="row"><button class="btn" id="next">${last?"See result":"Next"}</button></div>`;
+  $("#next").addEventListener("click",()=>{if(last)finish();else{run.i++;showQ()}});
+  $("#next").focus();
+  save();
+}
+
+function finish(){
+  const score=run.res.filter(Boolean).length,k=key();
+  const prev=S.days[k];
+  if(!prev||score>prev.score)S.days[k]={score,total:run.qs.length};
+  save();header();
+  const msg=score===5?"Perfect set.":score>=4?"Great work.":score>=3?"Solid. Your mistakes are saved for Sunday.":"Good practice. These go into your review list.";
+  render(`<div class="card"><p class="tag">Done for today</p><p class="big">${score}/${run.qs.length}</p><p>${msg}</p>
+  <div class="row"><button class="btn" id="more">One more set</button>${S.mistakes.length?`<button class="btn ghost" id="rev">Review mistakes (${S.mistakes.length})</button>`:""}</div></div>`);
+  $("#more").addEventListener("click",()=>start(true));
+  const r=$("#rev");if(r)r.addEventListener("click",()=>start(true,"mistakes"));
+  run=null;
+}
+
+function home(){
+  const cat=todayCat(),done=S.days[key()];
+  const desc=cat==="review"?`Sunday is for review: up to 5 questions you got wrong this week${S.mistakes.length?"":", topped up with mixed practice"}.`:`5 questions, about 5 minutes.`;
+  render(`<div class="card"><p class="tag">${done?"Today's set is done · "+done.score+"/"+done.total:"Today"}</p>
+  <p class="q">${esc(CATS[cat].name)}</p><p style="margin:0">${desc}</p>
+  <div class="row"><button class="btn" id="go">${done?"Practise again":"Start"}</button>${S.mistakes.length&&cat!=="review"?`<button class="btn ghost" id="rev">Mistakes (${S.mistakes.length})</button>`:""}</div>
+  ${sample?`<label class="note" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="fresh" ${S.fresh?"checked":""} style="width:18px;height:18px"> New questions written by Claude each day (otherwise uses the built-in set)</label>`:`<p class="note">Using the built-in question set.</p>`}</div>`);
+  $("#go").addEventListener("click",()=>start(!!done));
+  const r=$("#rev");if(r)r.addEventListener("click",()=>start(true,"mistakes"));
+  const f=$("#fresh");if(f)f.addEventListener("change",()=>{S.fresh=f.checked;save()});
+}
+
+function mistakes(){
+  if(!S.mistakes.length){render(`<div class="card"><p class="tag">Mistakes</p><p class="q">Nothing here yet.</p><p style="margin:0">Questions you get wrong are saved here. When you answer one correctly later, it's removed.</p></div>`);return}
+  render(`<div class="card"><p class="tag">${S.mistakes.length} to review</p>
+  ${S.mistakes.slice().reverse().map(m=>`<div class="mis"><p>${esc(m.prompt)}</p><p class="a">${esc(m.options[m.answer])}</p><small>${esc(m.explain)}</small></div>`).join("")}
+  <div class="row"><button class="btn" id="rev">Practise these</button></div></div>`);
+  $("#rev").addEventListener("click",()=>start(true,"mistakes"));
+}
+
+function plan(){
+  render(`<div class="card"><p class="tag">Weekly rotation</p>
+  <ul class="plan">${[1,2,3,4,5,6,0].map(d=>`<li><b>${DAY_NAMES[d]}</b><span>${esc(CATS[BY_DAY[d]].name)}</span></li>`).join("")}</ul>
+  <p class="note">This covers the grammar and vocabulary in Reading and Use of English, Parts 1–4. Writing, Listening, Speaking and timed practice papers are best done with a teacher later.</p></div>`);
+}
+
+function render(h){$("#view").innerHTML=h}
+function go(v){
+  if(run&&v==="today"){if(run.res.length>run.i){if(run.i===run.qs.length-1){finish();}else{run.i++;showQ()}}else showQ();view=v;document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));return;}
+  view=v;
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+  if(v==="mistakes")mistakes();else if(v==="plan")plan();else if(!run)home();
+}
+document.querySelectorAll("#nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.v)));
+
+header();home();
+if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+
+(async()=>{
+  try{
+    const c=window.claude;if(!c||!c.use)return;
+    sample=await c.use("sample");
+    if(view==="today"&&!run)home();
+    const db=await c.use("db"),user=await c.use("user");
+    if(!db||!user)return;
+    const id=await user.id();if(!id)return;
+    ref=db.collection("data/users/"+id).doc("state");
+    const r=await Promise.race([ref.get(),new Promise((_,j)=>setTimeout(()=>j(new Error("t")),10000))]);
+    const d=r&&(typeof r.data==="function"?r.data():(r.data!==undefined&&!r.days?r.data:r));
+    if(d&&d.days){
+      if((d.updated||0)>(S.updated||0))S=Object.assign(S,d);
+      else{S.days=Object.assign({},d.days,S.days);save()}
+      try{localStorage.setItem("c1daily",JSON.stringify(S))}catch(e){}
+      header();if(!run&&view==="today")home();
+    }else if(Object.keys(S.days).length)save();
+  }catch(e){}
+})();
+}
+</script>
+</body>
+</html>
