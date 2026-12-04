@@ -57,13 +57,21 @@ button.btn:disabled{opacity:.55;cursor:wait}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .big{font:600 clamp(44px,12vw,64px)/1 Spectral,serif;margin:4px 0 6px}
 .note{font-size:13px;color:var(--mute);margin:12px 0 0}
-.nav{display:flex;gap:6px;margin:18px 0 0;justify-content:center}
-.nav button{background:none;border:0;color:var(--mute);font:500 15px Inter,sans-serif;padding:10px 14px;border-radius:20px;cursor:pointer;min-height:44px}
+.nav{display:flex;gap:2px;flex-wrap:wrap;margin:18px 0 0;justify-content:center}
+.nav button{background:none;border:0;color:var(--mute);font:500 15px Inter,sans-serif;padding:10px 12px;border-radius:20px;cursor:pointer;min-height:44px}
 .nav button.on{color:var(--acc);background:var(--soft)}
 .mis{border-top:1px solid var(--line);padding:14px 0}.mis:first-child{border-top:0;padding-top:0}
 .mis p{margin:0 0 4px}.mis .a{color:var(--ok);font-weight:600}.mis small{color:var(--mute);font-size:14px;display:block}
 .plan{list-style:none;padding:0;margin:0}.plan li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.plan li:first-child{border-top:0}
 .plan b{flex:none;width:44px;color:var(--acc)}
+.nform textarea,.note-edit textarea{width:100%;min-height:96px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,sans-serif;resize:vertical}
+.nform textarea:focus,.note-edit textarea:focus{outline:none;border-color:var(--acc)}
+.nitem{border-top:1px solid var(--line);padding:14px 0}.nitem:first-child{border-top:0}
+.nitem p{margin:0 0 6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.nitem small{color:var(--mute);font-size:13px}
+.nact{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.nact button{background:none;border:0;color:var(--acc);font:500 15px Inter,sans-serif;padding:8px 10px;min-height:40px;border-radius:20px;cursor:pointer}
+.nact button.del{color:var(--bad)}.nact span{font-size:14px;color:var(--mute)}
 .dots{display:inline-block;animation:p 1.2s infinite}@keyframes p{50%{opacity:.3}}
 @media(prefers-reduced-motion:reduce){.dots{animation:none}}
 </style>
@@ -80,6 +88,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
     <button data-v="today" class="on">Today</button>
     <button data-v="mistakes">Mistakes</button>
     <button data-v="plan">Plan</button>
+    <button data-v="notes">Notes</button>
   </nav>
 </div>
 <script>
@@ -146,7 +155,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const key=d=>{const x=d||new Date();return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
-let S={days:{},mistakes:[],seen:[],recent:[],fresh:true,updated:0};
+let S={days:{},mistakes:[],seen:[],recent:[],notes:[],fresh:true,updated:0};
 let ref=null,sample=null,view="today",run=null,saving=false,pending=false;
 
 try{const l=JSON.parse(localStorage.getItem("c1daily")||"null");if(l&&l.days)S=Object.assign(S,l)}catch(e){}
@@ -305,12 +314,40 @@ function plan(){
   <p class="note">This covers the grammar and vocabulary in Reading and Use of English, Parts 1–4. Writing, Listening, Speaking and timed practice papers are best done with a teacher later.</p></div>`);
 }
 
+let editing=null,deleting=null;
+function notes(){
+  if(!Array.isArray(S.notes))S.notes=[];
+  const fmt=t=>new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+  const list=S.notes.slice().sort((a,b)=>b.updated-a.updated);
+  render(`<div class="card"><p class="tag">Notes</p>
+  <form class="nform" id="nform"><textarea id="ntext" placeholder="A new word, a rule you keep forgetting, an example sentence…" aria-label="New note"></textarea>
+  <div class="row" style="margin-top:10px"><button class="btn" type="submit">Add note</button></div></form></div>
+  <div class="card" style="margin-top:14px">${list.length?list.map(n=>editing===n.id?
+   `<div class="nitem note-edit"><textarea id="etext" aria-label="Edit note">${esc(n.text)}</textarea>
+    <div class="nact"><button data-a="save" data-id="${esc(n.id)}">Save</button><button data-a="cancel">Cancel</button></div></div>`:
+   `<div class="nitem"><p>${esc(n.text)}</p><small>${n.updated!==n.created?"Edited ":""}${fmt(n.updated)}</small>
+    <div class="nact">${deleting===n.id?`<span>Delete this note?</span><button class="del" data-a="del-yes" data-id="${esc(n.id)}">Delete</button><button data-a="del-no">Keep</button>`:
+    `<button data-a="edit" data-id="${esc(n.id)}">Edit</button><button class="del" data-a="del" data-id="${esc(n.id)}">Delete</button>`}</div></div>`).join(""):
+   `<p style="margin:0;color:var(--mute)">No notes yet. Notes you add appear here, newest first.</p>`}</div>`);
+  $("#nform").addEventListener("submit",e=>{e.preventDefault();const t=$("#ntext").value.trim();if(!t)return;const now=Date.now();
+    S.notes.push({id:"n"+now+Math.random().toString(36).slice(2,6),text:t,created:now,updated:now});save();notes()});
+  document.querySelectorAll(".nact button").forEach(b=>b.addEventListener("click",()=>{
+    const a=b.dataset.a,id=b.dataset.id,n=S.notes.find(x=>x.id===id);
+    if(a==="edit"){editing=id;deleting=null;notes();const t=$("#etext");if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}
+    else if(a==="cancel"){editing=null;notes()}
+    else if(a==="save"&&n){const t=$("#etext").value.trim();if(t&&t!==n.text){n.text=t;n.updated=Date.now();save()}editing=null;notes()}
+    else if(a==="del"){deleting=id;editing=null;notes()}
+    else if(a==="del-no"){deleting=null;notes()}
+    else if(a==="del-yes"){S.notes=S.notes.filter(x=>x.id!==id);deleting=null;save();notes()}
+  }));
+}
+
 function render(h){$("#view").innerHTML=h}
 function go(v){
   if(run&&v==="today"){if(run.res.length>run.i){if(run.i===run.qs.length-1){finish();}else{run.i++;showQ()}}else showQ();view=v;document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));return;}
   view=v;
   document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
-  if(v==="mistakes")mistakes();else if(v==="plan")plan();else if(!run)home();
+  if(v==="mistakes")mistakes();else if(v==="plan")plan();else if(v==="notes")notes();else if(!run)home();
 }
 document.querySelectorAll("#nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.v)));
 
@@ -332,7 +369,8 @@ if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.service
       if((d.updated||0)>(S.updated||0))S=Object.assign(S,d);
       else{S.days=Object.assign({},d.days,S.days);save()}
       try{localStorage.setItem("c1daily",JSON.stringify(S))}catch(e){}
-      header();if(!run&&view==="today")home();
+      if(!Array.isArray(S.notes))S.notes=[];
+      header();if(!run&&view==="today")home();else if(view==="notes"&&!editing)notes();
     }else if(Object.keys(S.days).length)save();
   }catch(e){}
 })();
