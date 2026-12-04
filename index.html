@@ -72,6 +72,15 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .nact{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:6px}
 .nact button{background:none;border:0;color:var(--acc);font:500 15px Inter,sans-serif;padding:8px 10px;min-height:40px;border-radius:20px;cursor:pointer}
 .nact button.del{color:var(--bad)}.nact span{font-size:14px;color:var(--mute)}
+.wsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:4px 0 0}
+.wsum div{background:var(--soft);border-radius:14px;padding:12px}.wsum b{display:block;font:600 26px/1.1 Spectral,serif}.wsum span{font-size:13px;color:var(--mute)}
+.wday{margin-top:14px}.wday h3{display:flex;justify-content:space-between;gap:8px;font:600 18px/1.3 Spectral,serif;margin:0 0 4px}.wday h3 span{font:500 14px Inter,sans-serif;color:var(--mute);white-space:nowrap}
+.wq{border-top:1px solid var(--line);padding:12px 0}.wq:first-of-type{border-top:0}
+.wq p{margin:0 0 4px;white-space:pre-line}.wq .meta{font-size:13px;color:var(--mute)}
+.wq .yes{color:var(--ok);font-weight:600}.wq .no{color:var(--bad);font-weight:600;text-decoration:line-through}
+.wq details{font-size:14px;color:var(--mute);margin-top:4px}.wq summary{cursor:pointer;color:var(--acc);min-height:32px;display:flex;align-items:center}
+.day{cursor:pointer;background:none;border:0;padding:0;font:inherit;font-size:13px;color:var(--mute)}
+@media(max-width:440px){.nav{gap:0}.nav button{padding:10px 8px;font-size:14px}}
 .dots{display:inline-block;animation:p 1.2s infinite}@keyframes p{50%{opacity:.3}}
 @media(prefers-reduced-motion:reduce){.dots{animation:none}}
 </style>
@@ -88,6 +97,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
     <button data-v="today" class="on">Today</button>
     <button data-v="mistakes">Mistakes</button>
     <button data-v="plan">Plan</button>
+    <button data-v="week">Week</button>
     <button data-v="notes">Notes</button>
   </nav>
 </div>
@@ -155,7 +165,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const key=d=>{const x=d||new Date();return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
-let S={days:{},mistakes:[],seen:[],recent:[],notes:[],fresh:true,updated:0};
+let S={days:{},mistakes:[],seen:[],recent:[],notes:[],log:[],fresh:true,updated:0};
 let ref=null,sample=null,view="today",run=null,saving=false,pending=false;
 
 try{const l=JSON.parse(localStorage.getItem("c1daily")||"null");if(l&&l.days)S=Object.assign(S,l)}catch(e){}
@@ -187,9 +197,10 @@ function header(){
   for(let i=0;i<7;i++){
     const d=new Date(mon);d.setDate(mon.getDate()+i);
     const c=BY_DAY[d.getDay()],k=key(d);
-    h+=`<div class="day ${k===key()?"today":""} ${S.days[k]?"done":""}"><div class="loz">${CATS[c].short}</div>${DAY_NAMES[d.getDay()]}</div>`;
+    h+=`<button class="day ${k===key()?"today":""} ${S.days[k]?"done":""}" data-k="${k}" aria-label="See ${DAY_NAMES[d.getDay()]}'s answers"><div class="loz">${CATS[c].short}</div>${DAY_NAMES[d.getDay()]}</button>`;
   }
   $("#week").innerHTML=h;
+  document.querySelectorAll("#week .day").forEach(b=>b.addEventListener("click",()=>{if(run&&run.res.length<=run.i&&view==="today")return;go("week");const el=document.getElementById("d-"+b.dataset.k);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})}));
 }
 
 function prep(q){
@@ -261,6 +272,10 @@ function answer(i){
   const q=run.qs[run.i],ok=q.opts[i].ok;
   document.querySelectorAll(".opt").forEach((b,j)=>{b.disabled=true;if(q.opts[j].ok)b.classList.add("ok");else if(j===i)b.classList.add("bad")});
   run.res.push(ok);
+  if(!Array.isArray(S.log))S.log=[];
+  const cut=Date.now()-15*864e5;
+  S.log=S.log.filter(x=>x.t>cut);
+  S.log.push({t:Date.now(),day:key(),cat:q.cat,prompt:q.prompt,chosen:q.opts[i].t,correct:q.options[q.answer],ok,explain:q.explain});
   const plain={id:q.id,cat:q.cat,prompt:q.prompt,options:q.options,answer:q.answer,explain:q.explain};
   if(!ok&&!S.mistakes.some(m=>m.id===q.id))S.mistakes.push(plain);
   if(ok)S.mistakes=S.mistakes.filter(m=>m.id!==q.id);
@@ -314,6 +329,25 @@ function plan(){
   <p class="note">This covers the grammar and vocabulary in Reading and Use of English, Parts 1–4. Writing, Listening, Speaking and timed practice papers are best done with a teacher later.</p></div>`);
 }
 
+function week(){
+  if(!Array.isArray(S.log))S.log=[];
+  const now=new Date(),mon=new Date(now);mon.setHours(0,0,0,0);mon.setDate(now.getDate()-((now.getDay()+6)%7));
+  const days=[];for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);if(d>now)break;days.push(d)}
+  const wk=S.log.filter(x=>x.t>=mon.getTime());
+  const right=wk.filter(x=>x.ok).length;
+  const body=days.slice().reverse().map(d=>{
+    const k=key(d),items=wk.filter(x=>x.day===k).sort((a,b)=>a.t-b.t);
+    const ok=items.filter(x=>x.ok).length;
+    return `<section class="wday" id="d-${k}"><h3>${d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"short"})}<span>${items.length?ok+"/"+items.length+" correct":"No practice"}</span></h3>
+    ${items.map(x=>`<div class="wq"><p class="meta">${esc(CATS[x.cat]?CATS[x.cat].name:"Practice")} · ${new Date(x.t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}</p>
+      <p>${esc(x.prompt)}</p>
+      ${x.ok?`<p class="yes">✓ ${esc(x.chosen)}</p>`:`<p><span class="no">${esc(x.chosen)}</span> → <span class="yes">${esc(x.correct)}</span></p>`}
+      <details><summary>Explanation</summary>${esc(x.explain)}</details></div>`).join("")}</section>`}).join("");
+  render(`<div class="card"><p class="tag">This week · from Monday</p>
+  <div class="wsum"><div><b>${wk.length}</b><span>answered</span></div><div><b>${wk.length?Math.round(right/wk.length*100)+"%":"–"}</b><span>correct</span></div><div><b>${wk.length-right}</b><span>wrong</span></div></div>
+  ${body}${wk.length?"":`<p class="note">Questions you answer from today on will appear here.</p>`}</div>`);
+}
+
 let editing=null,deleting=null;
 function notes(){
   if(!Array.isArray(S.notes))S.notes=[];
@@ -347,7 +381,7 @@ function go(v){
   if(run&&v==="today"){if(run.res.length>run.i){if(run.i===run.qs.length-1){finish();}else{run.i++;showQ()}}else showQ();view=v;document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));return;}
   view=v;
   document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
-  if(v==="mistakes")mistakes();else if(v==="plan")plan();else if(v==="notes")notes();else if(!run)home();
+  if(v==="mistakes")mistakes();else if(v==="plan")plan();else if(v==="notes")notes();else if(v==="week")week();else if(!run)home();
 }
 document.querySelectorAll("#nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.v)));
 
@@ -369,8 +403,8 @@ if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.service
       if((d.updated||0)>(S.updated||0))S=Object.assign(S,d);
       else{S.days=Object.assign({},d.days,S.days);save()}
       try{localStorage.setItem("c1daily",JSON.stringify(S))}catch(e){}
-      if(!Array.isArray(S.notes))S.notes=[];
-      header();if(!run&&view==="today")home();else if(view==="notes"&&!editing)notes();
+      if(!Array.isArray(S.notes))S.notes=[];if(!Array.isArray(S.log))S.log=[];
+      header();if(!run&&view==="today")home();else if(view==="notes"&&!editing)notes();else if(view==="week")week();
     }else if(Object.keys(S.days).length)save();
   }catch(e){}
 })();
